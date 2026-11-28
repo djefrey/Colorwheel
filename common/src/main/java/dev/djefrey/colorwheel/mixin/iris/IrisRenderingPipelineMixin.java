@@ -90,7 +90,7 @@ public abstract class IrisRenderingPipelineMixin implements IrisRenderingPipelin
 	@Inject(method = "beginLevelRendering()V",
 			at = @At("RETURN"),
 			remap = false)
-	private void onBeginLevelRendering(CallbackInfo ci, @Local boolean changed)
+	private void onBeginLevelRendering(CallbackInfo ci, @Local(name = "changed") boolean changed)
 	{
 		if (changed)
 		{
