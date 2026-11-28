@@ -22,7 +22,9 @@ import net.minecraft.network.chat.Style;
 
 import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 
 public class ClrwlBackend
 {
@@ -54,7 +56,9 @@ public class ClrwlBackend
     {
 
     }
+
     private static final AccumulateTimer ACCUMULATE_INCOMPATIBLE = new AccumulateTimer(0.5f);
+    private static final Set<String> INCOMPATIBLE_SHADERPACKS = new HashSet<>();
 
     public static boolean isUsingCompatibleShaderPack()
     {
@@ -65,64 +69,56 @@ public class ClrwlBackend
             return false;
         }
 
-        if (!Colorwheel.CONFIG.isFallbackModeEnabled())
+        String name = Iris.getCurrentPackName();
+        ProgramSet programSet = pack.get().getProgramSet(Iris.getCurrentDimension());
+        var isFallback = ((ProgramSetAccessor) programSet).colorwheel$isFallbackMode();
+
+        if (isFallback)
         {
-            String name = Iris.getCurrentPackName();
-            ProgramSet programSet = pack.get().getProgramSet(Iris.getCurrentDimension());
-            var isFallback = ((ProgramSetAccessor) programSet).colorwheel$isFallbackMode();
-
-            if (isFallback)
+            if (Colorwheel.CONFIG.shouldAlertIncompatiblePack() && !INCOMPATIBLE_SHADERPACKS.contains(name))
             {
-                if (Colorwheel.CONFIG.shouldAlertIncompatiblePack())
+                ACCUMULATE_INCOMPATIBLE.request(() ->
                 {
-                    ACCUMULATE_INCOMPATIBLE.request(() ->
+                    var patch = findPatchedShaderpack(name);
+
+                    if (!Colorwheel.sendEmptyMessage())
                     {
-                        var patch = findPatchedShaderpack(name);
+                        // Failed to send the message
+                        return;
+                    }
 
-                        Colorwheel.sendEmptyMessage();
+                    var packComp = Component.literal(name).setStyle(Style.EMPTY.withItalic(true));
+                    Colorwheel.sendWarnMessage(Component.translatable("colorwheel.alert.incompatible_pack", packComp), true);
 
-                        var packComp = Component.literal(name).setStyle(Style.EMPTY.withItalic(true));
-                        Colorwheel.sendErrorMessage(Component.translatable("colorwheel.alert.incompatible_pack", packComp), true);
+                    var clickHereComp = Component.translatable("colorwheel.click_here");
 
-                        var clickHereComp = Component.translatable("colorwheel.click_here");
+                    if (patch.isPresent())
+                    {
+                        var patchComp = Component.literal(patch.get()).setStyle(Style.EMPTY.withItalic(true));
+                        Colorwheel.sendWarnMessage(Component.translatable("colorwheel.alert.incompatible_pack.patch_available", patchComp), false );
+                    }
+                    else
+                    {
+                        Colorwheel.sendWarnMessage(Component.translatable("colorwheel.alert.incompatible_pack.warning"), false);
+                    }
 
-                        if (patch.isPresent())
-                        {
-                            var patchComp = Component.literal(patch.get()).setStyle(Style.EMPTY.withItalic(true));
-                            Colorwheel.sendErrorMessage(Component.translatable("colorwheel.alert.incompatible_pack.patch_available", patchComp), false );
-                        }
-                        else
-                        {
-                            var fallbackComp = Component.translatable("colorwheel.fallback_mode")
-                                    .append(" (").append(clickHereComp).append(")")
-                                    .withStyle(
-                                        Style.EMPTY
-                                            .withUnderlined(true)
-                                            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/colorwheel enableFallbackMode on"))
-                                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("colorwheel.fallback_mode.enable")))
-                                    );
+                    var disableComp = Component.translatable("colorwheel.alert.incompatible_pack.disable")
+                            .append(" (").append(clickHereComp).append(")")
+                            .withStyle(
+                                Style.EMPTY
+                                    .withUnderlined(true)
+                                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/colorwheel alertIncompatiblePack off"))
+                                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("colorwheel.alert.incompatible_pack.disable")))
+                            );
 
-                            Colorwheel.sendErrorMessage(Component.translatable("colorwheel.alert.incompatible_pack.ask_fallback_mode", fallbackComp), false);
-                        }
+                    Colorwheel.sendEmptyMessage();
 
-                        var disableComp = Component.translatable("colorwheel.alert.ask_disable")
-                                .append(" (").append(clickHereComp).append(")")
-                                .withStyle(
-                                    Style.EMPTY
-                                        .withUnderlined(true)
-                                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/colorwheel alertIncompatiblePack off"))
-                                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("colorwheel.alert.incompatible_pack.disable")))
-                                );
+                    Colorwheel.sendWarnMessage(disableComp, false);
 
-                        Colorwheel.sendEmptyMessage();
+                    Colorwheel.sendEmptyMessage();
 
-                        Colorwheel.sendErrorMessage(disableComp, false);
-
-                        Colorwheel.sendEmptyMessage();
-                    });
-                }
-
-                return false;
+                    INCOMPATIBLE_SHADERPACKS.add(name);
+                });
             }
         }
 

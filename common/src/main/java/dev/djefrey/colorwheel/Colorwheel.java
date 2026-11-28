@@ -65,13 +65,13 @@ public final class Colorwheel
         return new ResourceLocation(MOD_ID, path);
     }
 
-    public static void sendWarnMessage(MutableComponent component, boolean prefix)
+    public static boolean sendWarnMessage(MutableComponent component, boolean prefix)
     {
         var player =  Minecraft.getInstance().player;
 
         if (player == null)
         {
-            return;
+            return false;
         }
 
         var comp = prefix
@@ -82,15 +82,17 @@ public final class Colorwheel
 
         comp.setStyle(Style.EMPTY.withColor(TextColor.fromLegacyFormat(ChatFormatting.YELLOW)));
         player.sendSystemMessage(comp);
+
+        return true;
     }
 
-    public static void sendErrorMessage(Component component, boolean prefix)
+    public static boolean sendErrorMessage(Component component, boolean prefix)
     {
         var player =  Minecraft.getInstance().player;
 
         if (player == null)
         {
-            return;
+            return false;
         }
 
         var comp = prefix
@@ -101,17 +103,21 @@ public final class Colorwheel
 
         comp.setStyle(Style.EMPTY.withColor(TextColor.fromLegacyFormat(ChatFormatting.RED)));
         player.sendSystemMessage(comp);
+
+        return true;
     }
 
-    public static void sendEmptyMessage()
+    public static boolean sendEmptyMessage()
     {
         var player =  Minecraft.getInstance().player;
 
         if (player == null)
         {
-            return;
+            return false;
         }
 
         player.sendSystemMessage(Component.empty());
+
+        return true;
     }
 }
