@@ -210,6 +210,7 @@ public class ClrwlIndirectDrawManager extends ClrwlDrawManager<ClrwlIndirectInst
 		// Bounding spheres can be computed here because they are in world space
 
 		ClrwlUniforms.bind(false);
+		matrixBuffer.bind();
 
 		for (var group : cullingGroups.values())
 		{
