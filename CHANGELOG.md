@@ -1,3 +1,11 @@
+### 1.3.3
+
+- Fixed a mixin issue with Emberlens  
+The instancing backend requires Emberlens >= 1.8.13
+- Fixed contraptions not rendering when using the indirect backend with the Vista mod
+- Fallback mode is now enabled by default  
+The mod will now attempt to make shaderpacks without Colorwheel support compatible.
+
 ### 1.3.2
 
 - Fixed buffer overflow   
