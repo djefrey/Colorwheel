@@ -23,7 +23,6 @@ public class ClrwlCommandsNeoForge
 
         ModConfigSpec.BooleanValue alertIncompatiblePack = ClrwlConfigNeoForge.INSTANCE.client.alertIncompatiblePack;
         ModConfigSpec.BooleanValue alertBrokenPack = ClrwlConfigNeoForge.INSTANCE.client.alertBrokenPack;
-        ModConfigSpec.BooleanValue fallbackModeEnabled = ClrwlConfigNeoForge.INSTANCE.client.fallbackModeEnabled;
 
         var debug = Commands.literal("debug");
 
@@ -170,41 +169,6 @@ public class ClrwlCommandsNeoForge
                             alertBrokenPack.set(false);
                             ClrwlConfigNeoForge.INSTANCE.save();
                             sendMessage(ctx.getSource(), Component.translatable("command.colorwheel.alert_broken_pack.set.off"));
-
-                            return Command.SINGLE_SUCCESS;
-                        })));
-
-        command.then(Commands.literal("enableFallbackMode")
-                .executes(ctx ->
-                {
-                    if (fallbackModeEnabled.get())
-                    {
-                        sendMessage(ctx.getSource(), Component.translatable("command.colorwheel.fallback_mode.get.on"));
-                    }
-                    else
-                    {
-                        sendMessage(ctx.getSource(), Component.translatable("command.colorwheel.fallback_mode.get.off"));
-                    }
-
-                    return Command.SINGLE_SUCCESS;
-                })
-                .then(Commands.literal("on")
-                        .executes(ctx ->
-                        {
-                            fallbackModeEnabled.set(true);
-                            ClrwlConfigNeoForge.INSTANCE.save();
-                            sendMessage(ctx.getSource(), Component.translatable("command.colorwheel.fallback_mode.set.on"));
-                            Minecraft.getInstance().levelRenderer.allChanged();
-
-                            return Command.SINGLE_SUCCESS;
-                        }))
-                .then(Commands.literal("off")
-                        .executes(ctx ->
-                        {
-                            fallbackModeEnabled.set(false);
-                            ClrwlConfigNeoForge.INSTANCE.save();
-                            sendMessage(ctx.getSource(), Component.translatable("command.colorwheel.fallback_mode.set.off"));
-                            Minecraft.getInstance().levelRenderer.allChanged();
 
                             return Command.SINGLE_SUCCESS;
                         })));

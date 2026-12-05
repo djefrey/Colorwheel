@@ -413,7 +413,7 @@ public class ClrwlPrograms
             Colorwheel.sendWarnMessage(Component.translatable("colorwheel.alert.broken_pack"), true);
 
             var clickHereComp = Component.translatable("colorwheel.click_here");
-            var disableComp = Component.translatable("colorwheel.alert.ask_disable")
+            var disableComp = Component.translatable("colorwheel.alert.broken_pack.disable")
                     .append(" (").append(clickHereComp).append(")")
                     .withStyle(
                             Style.EMPTY
