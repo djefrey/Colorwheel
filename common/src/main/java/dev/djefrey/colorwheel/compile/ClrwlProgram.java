@@ -49,6 +49,11 @@ public class ClrwlProgram extends GlProgram
 
 	public static ImmutableSet<Integer> getReservedTextureUnits(int coeffCount)
 	{
+		return getReservedTextureUnits(true, coeffCount);
+	}
+
+	public static ImmutableSet<Integer> getReservedTextureUnits(boolean oitEnabled, int coeffCount)
+	{
 		List<Integer> res = new ArrayList<>();
 
 		res.add(ClrwlSamplers.DIFFUSE.number);
@@ -59,13 +64,16 @@ public class ClrwlProgram extends GlProgram
 		res.add(ClrwlSamplers.LIGHT_LUT.number);
 		res.add(ClrwlSamplers.LIGHT_SECTIONS.number);
 
-		// OIT Samplers
-		res.add(ClrwlSamplers.DEPTH_RANGE.number);
-		res.add(ClrwlSamplers.NOISE.number);
-
-		for (int i = 0; i < coeffCount; i++)
+		if (oitEnabled)
 		{
-			res.add(ClrwlSamplers.getCoefficient(i).number);
+			// OIT Samplers
+			res.add(ClrwlSamplers.DEPTH_RANGE.number);
+			res.add(ClrwlSamplers.NOISE.number);
+
+			for (int i = 0; i < coeffCount; i++)
+			{
+				res.add(ClrwlSamplers.getCoefficient(i).number);
+			}
 		}
 
 		return ImmutableSet.copyOf(res);
@@ -97,10 +105,11 @@ public class ClrwlProgram extends GlProgram
 		var handle = handle();
 		var customUniforms = irisPipeline.getCustomUniforms();
 		var oitConfig = directives.getOitConfig(programId.group());
+		var oitEnabled = oitConfig.enabled();
 		var oitRanks = oitConfig.coeffRanks();
 
 		ProgramUniforms.Builder uniformBuilder = ProgramUniforms.builder(name, handle);
-		ProgramSamplers.Builder samplerBuilder = ProgramSamplers.builder(handle, getReservedTextureUnits(oitRanks.length));
+		ProgramSamplers.Builder samplerBuilder = ProgramSamplers.builder(handle, getReservedTextureUnits(oitEnabled, oitRanks.length));
 		ProgramImages.Builder   imageBuilder   = ProgramImages.builder(handle);
 
 		samplerBuilder.addExternalSampler(ClrwlSamplers.DIFFUSE.number, "flw_diffuseTex");
@@ -110,12 +119,16 @@ public class ClrwlProgram extends GlProgram
 		samplerBuilder.addExternalSampler(ClrwlSamplers.INSTANCE_BUFFER.number, "_flw_instances");
 		samplerBuilder.addExternalSampler(ClrwlSamplers.LIGHT_LUT.number, "_flw_lightLut");
 		samplerBuilder.addExternalSampler(ClrwlSamplers.LIGHT_SECTIONS.number, "_flw_lightSections");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.DEPTH_RANGE.number, "_flw_depthRange");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.NOISE.number, "_flw_blueNoise");
 
-		for (int i = 0; i < oitRanks.length; i++)
+		if (oitEnabled)
 		{
-			samplerBuilder.addExternalSampler(ClrwlSamplers.getCoefficient(i).number, "clrwl_coefficients" + i);
+			samplerBuilder.addExternalSampler(ClrwlSamplers.DEPTH_RANGE.number, "_flw_depthRange");
+			samplerBuilder.addExternalSampler(ClrwlSamplers.NOISE.number, "_flw_blueNoise");
+
+			for (int i = 0; i < oitRanks.length; i++)
+			{
+				samplerBuilder.addExternalSampler(ClrwlSamplers.getCoefficient(i).number, "clrwl_coefficients" + i);
+			}
 		}
 
 		var isShadowPass = programId.group() == ClrwlProgramGroup.SHADOW;
