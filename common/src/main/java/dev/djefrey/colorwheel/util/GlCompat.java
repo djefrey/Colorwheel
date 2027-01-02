@@ -2,6 +2,7 @@ package dev.djefrey.colorwheel.util;
 
 import com.mojang.blaze3d.platform.GlUtil;
 import dev.djefrey.colorwheel.Colorwheel;
+import net.irisshaders.iris.gl.sampler.SamplerLimits;
 
 import java.util.Locale;
 
@@ -16,9 +17,16 @@ public class GlCompat
 
     private static boolean isOitSupported()
     {
-        var isSupported = !GlUtil.getRenderer().toLowerCase(Locale.ROOT).startsWith("apple");
+        // There are some rendering issues on Apple GPUs
+        var isApple = GlUtil.getRenderer().toLowerCase(Locale.ROOT).startsWith("apple");
 
-        Colorwheel.LOGGER.info("Is OIT supported: {}", isSupported);
-        return isSupported;
+        // OIT requires a lot of Texture Units. If instancing is used, Colorwheel consumes at least 9 TUs.
+        // In practice, this only discriminates against:
+        // - old hardware, which would take a significant performance hit from the OIT pass
+        // - Apple hardware, which is already unsupported
+        var hasEnoughTUs = SamplerLimits.get().getMaxTextureUnits() > 16;
+
+        Colorwheel.LOGGER.info("Is OIT supported ? Is not Apple: {}, has enough TUs: {}", !isApple, hasEnoughTUs);
+        return !isApple && hasEnoughTUs;
     }
 }
