@@ -1,9 +1,11 @@
 package dev.djefrey.colorwheel.shaderpack;
 
 import com.google.common.collect.ImmutableList;
+import dev.djefrey.colorwheel.Colorwheel;
 import dev.djefrey.colorwheel.accessors.iris.ProgramSetAccessor;
 import dev.djefrey.colorwheel.engine.ClrwlBlendModeOverride;
 import dev.djefrey.colorwheel.engine.ShadowCulling;
+import dev.djefrey.colorwheel.util.GlCompat;
 import net.irisshaders.iris.gl.blending.BufferBlendInformation;
 import net.irisshaders.iris.shaderpack.programs.ProgramSet;
 import net.irisshaders.iris.shaderpack.properties.ShadowCullState;
@@ -40,13 +42,8 @@ public class ClrwlPackDirectives
 
         shadowEnabled = clrwlProperties.shouldRenderShadow();
 
-        gbuffersOit = new ClrwlOitConfig(clrwlProperties.isOitEnabled(ClrwlProgramGroup.GBUFFERS),
-                                         clrwlProperties.getOitCoeffRanks(ClrwlProgramGroup.GBUFFERS),
-                                         clrwlProperties.getOitAccumulateOverrides(ClrwlProgramGroup.GBUFFERS));
-
-        shadowOit = new ClrwlOitConfig(clrwlProperties.isOitEnabled(ClrwlProgramGroup.SHADOW),
-                                       clrwlProperties.getOitCoeffRanks(ClrwlProgramGroup.SHADOW),
-                                       clrwlProperties.getOitAccumulateOverrides(ClrwlProgramGroup.SHADOW));
+        gbuffersOit = buildOitConfig(clrwlProperties, ClrwlProgramGroup.GBUFFERS);
+        shadowOit = buildOitConfig(clrwlProperties, ClrwlProgramGroup.SHADOW);
 
         var shadowCullState = clrwlProperties.getShadowCullState();
 
@@ -139,5 +136,16 @@ public class ClrwlPackDirectives
         }
 
         throw new RuntimeException("Unknown program group: " + programGroup);
+    }
+
+    private static ClrwlOitConfig buildOitConfig(ClrwlShaderProperties properties, ClrwlProgramGroup group)
+    {
+        if (GlCompat.SUPPORTS_OIT && properties.isOitEnabled(group))
+        {
+            return ClrwlOitConfig.enabled(properties.getOitCoeffRanks(group),
+                                          properties.getOitAccumulateOverrides(group));
+        }
+
+        return ClrwlOitConfig.disabled();
     }
 }

@@ -11,11 +11,9 @@ import dev.djefrey.colorwheel.engine.*;
 import dev.djefrey.colorwheel.engine.embed.EnvironmentStorage;
 import dev.djefrey.colorwheel.engine.uniform.ClrwlUniforms;
 import dev.djefrey.colorwheel.shaderpack.ClrwlProgramId;
-import dev.djefrey.colorwheel.util.GlCompat;
 import dev.engine_room.flywheel.api.backend.Engine;
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.material.Transparency;
-import dev.engine_room.flywheel.backend.Samplers;
 import dev.engine_room.flywheel.backend.compile.ContextShader;
 import dev.engine_room.flywheel.backend.engine.*;
 import dev.engine_room.flywheel.backend.engine.instancing.InstancedLight;
@@ -204,7 +202,7 @@ top:	if (!oitDraws.isEmpty())
 					: ClrwlProgramId.SHADOW_TRANSLUCENT;
 
 			var clrwlDirectives = ((ProgramSetAccessor) programSet).colorwheel$getClrwlDirectives();
-			var isOitEnabled = GlCompat.SUPPORTS_OIT && clrwlDirectives.getOitConfig(program.group()).enabled();
+			var isOitEnabled = clrwlDirectives.getOitConfig(program.group()).isEnabled();
 
 			if (isOitEnabled)
 			{
@@ -372,7 +370,7 @@ top:	if (!oitDraws.isEmpty())
 			environment.setupDraw(program);
 			ClrwlMaterialRenderState.setupOit(material);
 
-			Samplers.INSTANCE_BUFFER.makeActive();
+			ClrwlSamplers.INSTANCE_BUFFER.makeActive();
 
 			drawCall.render(instanceTexture);
 
@@ -445,7 +443,7 @@ top:	if (!oitDraws.isEmpty())
 
 			for (var progressEntry : byProgress.int2ObjectEntrySet())
 			{
-				Samplers.CRUMBLING.makeActive();
+				ClrwlSamplers.CRUMBLING.makeActive();
 				TextureBinder.bind(ModelBakery.BREAKING_LOCATIONS.get(progressEntry.getIntKey()));
 
 				for (var instanceHandlePair : progressEntry.getValue())
@@ -479,7 +477,7 @@ top:	if (!oitDraws.isEmpty())
 						program.setInstancingUniforms(0, index, crumblingMaterial, draw.visual(), draw.mesh().meshCenter());
 						ClrwlMaterialRenderState.setup(crumblingMaterial, blendOverride, bufferBlendOverrides);
 
-						Samplers.INSTANCE_BUFFER.makeActive();
+						ClrwlSamplers.INSTANCE_BUFFER.makeActive();
 
 						draw.renderOne(instanceTexture);
 

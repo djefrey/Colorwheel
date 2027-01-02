@@ -81,6 +81,7 @@ vec4 clrwl_overlayColor = vec4(0.0);
 
 uniform sampler2D flw_diffuseTex;
 uniform sampler2D flw_overlayTex;
+uniform sampler2D flw_lightTex;
 
 #ifdef _FLW_CRUMBLING
 uniform sampler2D _flw_crumblingTex;

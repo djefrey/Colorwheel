@@ -1,6 +1,7 @@
 package dev.djefrey.colorwheel.compile;
 
 import com.google.common.collect.ImmutableSet;
+import com.mojang.datafixers.util.Pair;
 import dev.djefrey.colorwheel.ClrwlSamplers;
 import dev.djefrey.colorwheel.engine.ClrwlBlendModeOverride;
 import dev.djefrey.colorwheel.engine.ClrwlInstanceVisual;
@@ -14,7 +15,9 @@ import dev.djefrey.colorwheel.util.Utils;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.material.Transparency;
 import dev.engine_room.flywheel.backend.engine.embed.EmbeddingUniforms;
+import dev.engine_room.flywheel.backend.gl.GlTextureUnit;
 import dev.engine_room.flywheel.backend.gl.shader.GlProgram;
+import it.unimi.dsi.fastutil.ints.IntArraySet;
 import net.irisshaders.iris.gl.blending.BlendMode;
 import net.irisshaders.iris.gl.program.ProgramImages;
 import net.irisshaders.iris.gl.program.ProgramSamplers;
@@ -32,6 +35,7 @@ import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.lwjgl.opengl.GL20.glUniform2i;
@@ -46,30 +50,6 @@ public class ClrwlProgram extends GlProgram
 	private CustomUniforms customUniforms;
 	private ProgramSamplers samplers;
 	private ProgramImages images;
-
-	public static ImmutableSet<Integer> getReservedTextureUnits(int coeffCount)
-	{
-		List<Integer> res = new ArrayList<>();
-
-		res.add(ClrwlSamplers.DIFFUSE.number);
-		res.add(ClrwlSamplers.OVERLAY.number);
-		res.add(ClrwlSamplers.LIGHT.number);
-		res.add(ClrwlSamplers.CRUMBLING.number);
-		res.add(ClrwlSamplers.INSTANCE_BUFFER.number);
-		res.add(ClrwlSamplers.LIGHT_LUT.number);
-		res.add(ClrwlSamplers.LIGHT_SECTIONS.number);
-
-		// OIT Samplers
-		res.add(ClrwlSamplers.DEPTH_RANGE.number);
-		res.add(ClrwlSamplers.NOISE.number);
-
-		for (int i = 0; i < coeffCount; i++)
-		{
-			res.add(ClrwlSamplers.getCoefficient(i).number);
-		}
-
-		return ImmutableSet.copyOf(res);
-	}
 
 	public ClrwlProgram(String name, ClrwlProgramId programId, int handle)
 	{
@@ -92,31 +72,23 @@ public class ClrwlProgram extends GlProgram
 		bindAttribLocation("_flw_aOverlay", 9);
 	}
 
-	public void postLink(IrisRenderingPipeline irisPipeline, ClrwlPackDirectives directives)
+	public void postLink(IrisRenderingPipeline irisPipeline, ClrwlPackDirectives directives, ClrwlPipelines.ID pipelineId, ClrwlPrograms.OitMode oitMode)
 	{
 		var handle = handle();
 		var customUniforms = irisPipeline.getCustomUniforms();
 		var oitConfig = directives.getOitConfig(programId.group());
-		var oitRanks = oitConfig.coeffRanks();
+
+		var requiredSamplers = listRequiredSamplers(programId, pipelineId, oitMode, oitConfig.coeffRanks());
+		Set<Integer> reservedTextureUnits = new IntArraySet();
+
+		for (var entry : requiredSamplers)
+		{
+			reservedTextureUnits.add(entry.getFirst().number);
+		}
 
 		ProgramUniforms.Builder uniformBuilder = ProgramUniforms.builder(name, handle);
-		ProgramSamplers.Builder samplerBuilder = ProgramSamplers.builder(handle, getReservedTextureUnits(oitRanks.length));
+		ProgramSamplers.Builder samplerBuilder = ProgramSamplers.builder(handle, reservedTextureUnits);
 		ProgramImages.Builder   imageBuilder   = ProgramImages.builder(handle);
-
-		samplerBuilder.addExternalSampler(ClrwlSamplers.DIFFUSE.number, "flw_diffuseTex");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.OVERLAY.number, "flw_overlayTex");
-		// samplerBuilder.addExternalSampler(ClrwlSamplers.LIGHT.number, "flw_lightTex");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.CRUMBLING.number, "_flw_crumblingTex");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.INSTANCE_BUFFER.number, "_flw_instances");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.LIGHT_LUT.number, "_flw_lightLut");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.LIGHT_SECTIONS.number, "_flw_lightSections");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.DEPTH_RANGE.number, "_flw_depthRange");
-		samplerBuilder.addExternalSampler(ClrwlSamplers.NOISE.number, "_flw_blueNoise");
-
-		for (int i = 0; i < oitRanks.length; i++)
-		{
-			samplerBuilder.addExternalSampler(ClrwlSamplers.getCoefficient(i).number, "clrwl_coefficients" + i);
-		}
 
 		var isShadowPass = programId.group() == ClrwlProgramGroup.SHADOW;
 		Supplier<ImmutableSet<Integer>> flipped = isShadowPass
@@ -129,8 +101,14 @@ public class ClrwlProgram extends GlProgram
 		customUniforms.assignTo(uniformBuilder);
 		irisPipeline.addGbufferOrShadowSamplers(samplerBuilder, imageBuilder,
 				flipped, isShadowPass,
-				false, true, false); // Use Flywheel texture and overlay samplers
+				true, true, true);
 		customUniforms.mapholderToPass(uniformBuilder, this);
+
+		// This is done after addGbufferOrShadowSamplers to override Iris samplers
+		for (var entry : requiredSamplers)
+		{
+			samplerBuilder.addExternalSampler(entry.getFirst().number, entry.getSecond());
+		}
 
 		this.uniforms = uniformBuilder.buildUniforms();
 		this.customUniforms = customUniforms;
@@ -245,5 +223,39 @@ public class ClrwlProgram extends GlProgram
 		}
 
 		glUniform4i(uniform, x, y, z, w);
+	}
+
+	private static List<Pair<GlTextureUnit, String[]>> listRequiredSamplers(ClrwlProgramId programId, ClrwlPipelines.ID pipelineId, ClrwlPrograms.OitMode oitMode, int[] oitRanks)
+	{
+		List<Pair<GlTextureUnit, String[]>> samplers = new ArrayList<>();
+
+		samplers.add(Pair.of(ClrwlSamplers.DIFFUSE, new String[]{ "flw_diffuseTex", "gtexture", "tex", "texture" }));
+		samplers.add(Pair.of(ClrwlSamplers.OVERLAY, new String[]{ "flw_overlayTex", "iris_overlay" }));
+		samplers.add(Pair.of(ClrwlSamplers.LIGHT, new String[]{ "flw_lightTex", "lightmap" }));
+
+		if (programId == ClrwlProgramId.GBUFFERS_DAMAGEDBLOCK)
+		{
+			samplers.add(Pair.of(ClrwlSamplers.CRUMBLING, new String[]{ "_flw_crumblingTex", "gtexture", "tex", "texture" }));
+		}
+
+		if (pipelineId == ClrwlPipelines.ID.INSTANCING)
+		{
+			samplers.add(Pair.of(ClrwlSamplers.INSTANCE_BUFFER, new String[]{ "_flw_instances" }));
+			samplers.add(Pair.of(ClrwlSamplers.LIGHT_LUT, new String[]{ "_flw_lightLut" }));
+			samplers.add(Pair.of(ClrwlSamplers.LIGHT_SECTIONS, new String[]{ "_flw_lightSections" }));
+		}
+
+		if (oitMode != ClrwlPrograms.OitMode.OFF)
+		{
+			samplers.add(Pair.of(ClrwlSamplers.DEPTH_RANGE, new String[]{ "_flw_depthRange" }));
+			samplers.add(Pair.of(ClrwlSamplers.NOISE, new String[]{ "_flw_blueNoise" }));
+
+			for (int i = 0; i < oitRanks.length; i++)
+			{
+				samplers.add(Pair.of(ClrwlSamplers.getCoefficient(i), new String[]{ "clrwl_coefficients" + i }));
+			}
+		}
+
+		return samplers;
 	}
 }

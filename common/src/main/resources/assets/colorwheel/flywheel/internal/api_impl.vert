@@ -74,6 +74,7 @@ uint flw_vertexId;
 
 uniform sampler2D flw_diffuseTex;
 uniform sampler2D flw_overlayTex;
+uniform sampler2D flw_lightTex;
 
 #ifdef _FLW_CRUMBLING
 uniform sampler2D _flw_crumblingTex;

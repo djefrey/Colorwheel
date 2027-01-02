@@ -153,17 +153,6 @@ public class ClrwlComputeTransformPatcher
 
                 CommonTransformer.transform(transformer, tree, root, parameters, false);
 
-                if (!parameters.isCrumbling())
-                {
-                    root.replaceReferenceExpressions(transformer, "tex", "flw_diffuseTex");
-                    root.replaceReferenceExpressions(transformer, "gtexture", "flw_diffuseTex");
-                }
-                else
-                {
-                    root.replaceReferenceExpressions(transformer, "tex", "_flw_crumblingTex");
-                    root.replaceReferenceExpressions(transformer, "gtexture", "_flw_crumblingTex");
-                }
-
                 root.rename("main", "_clrwl_shader_main");
             });
 

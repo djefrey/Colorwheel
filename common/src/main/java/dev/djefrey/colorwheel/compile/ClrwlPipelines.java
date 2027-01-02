@@ -10,6 +10,31 @@ import java.util.Collection;
 
 public class ClrwlPipelines
 {
+    public enum ID
+    {
+        INSTANCING("instancing", "CLRWL_IS_INSTANCING"),
+        INDIRECT("indirect", "CLRWL_IS_INDIRECT");
+
+        private final String name;
+        private final String define;
+
+        ID(String name, String define)
+        {
+            this.name = name;
+            this.define = define;
+        }
+
+        public String getName()
+        {
+            return this.name;
+        }
+
+        public String getDefine()
+        {
+            return this.define;
+        }
+    }
+
     public static final ResourceLocation INSTANCING_MAIN_VERT = Colorwheel.rl("internal/instancing/main.vert");
     public static final ResourceLocation INSTANCING_MAIN_GEOM = Colorwheel.rl("internal/instancing/main_geom.glsl");
     public static final ResourceLocation INSTANCING_MAIN_FRAG = Colorwheel.rl("internal/instancing/main.frag");
@@ -19,7 +44,7 @@ public class ClrwlPipelines
     public static final ResourceLocation INDIRECT_MAIN_FRAG = Colorwheel.rl("internal/indirect/main.frag");
 
     private static final PipelineBuilder INSTANCING_BUILDER = PipelineBuilder.builder()
-            .id("instancing")
+            .id(ID.INSTANCING)
             .extensions(ClrwlInstancedPrograms.EXTENSIONS)
             .assembler(BufferTextureInstanceComponent::new)
             .vertex(INSTANCING_MAIN_VERT)
@@ -27,7 +52,7 @@ public class ClrwlPipelines
             .fragment(INSTANCING_MAIN_FRAG);
 
     private static final PipelineBuilder INDIRECT_BUILDER = PipelineBuilder.builder()
-            .id("indirect")
+            .id(ID.INDIRECT)
             .extensions(ClrwlIndirectPrograms.EXTENSIONS)
             .assembler(SsboInstanceComponent::new)
             .ssboOffset(ClrwlBufferBindings.TOTAL_BINDING_COUNT)
@@ -43,7 +68,7 @@ public class ClrwlPipelines
 
     private static class PipelineBuilder
     {
-        private String id;
+        private ClrwlPipelines.ID id;
         private int ssboOffset = 0;
         private Collection<String> extensions;
         private ClrwlPrograms.Pipeline.InstanceAssembler assembler;
@@ -56,7 +81,7 @@ public class ClrwlPipelines
             return new PipelineBuilder();
         }
 
-        public PipelineBuilder id(String id)
+        public PipelineBuilder id(ClrwlPipelines.ID id)
         {
             this.id = id;
             return this;

@@ -1,5 +1,6 @@
 package dev.djefrey.colorwheel.indirect;
 
+import dev.djefrey.colorwheel.ClrwlSamplers;
 import dev.djefrey.colorwheel.Colorwheel;
 import dev.djefrey.colorwheel.accessors.iris.IrisRenderingPipelineAccessor;
 import dev.djefrey.colorwheel.accessors.iris.ProgramSetAccessor;
@@ -567,7 +568,7 @@ top:	{
 top: 		if (hasOit)
 			{
 				var clrwlDirectives = ((ProgramSetAccessor) programSet).colorwheel$getClrwlDirectives();
-				var isOitEnabled = GlCompat.SUPPORTS_OIT && clrwlDirectives.getOitConfig(program.group()).enabled();
+				var isOitEnabled = clrwlDirectives.getOitConfig(program.group()).isEnabled();
 
 				if (isOitEnabled)
 				{
@@ -710,7 +711,7 @@ top: 		if (hasOit)
 
 			for (var progressEntry : byProgress.int2ObjectEntrySet())
 			{
-				Samplers.CRUMBLING.makeActive();
+				ClrwlSamplers.CRUMBLING.makeActive();
 				TextureBinder.bind(ModelBakery.BREAKING_LOCATIONS.get(progressEntry.getIntKey()));
 
 				for (var instanceHandlePair : progressEntry.getValue())

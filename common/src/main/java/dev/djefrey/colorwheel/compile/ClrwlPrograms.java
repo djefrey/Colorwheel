@@ -53,7 +53,7 @@ public class ClrwlPrograms
         }
     }
 
-    public record Pipeline(String id, boolean fallback, int ssboOffset,
+    public record Pipeline(ClrwlPipelines.ID id, boolean fallback, int ssboOffset,
                            Collection<String> extensions, InstanceAssembler assembler,
                            ResourceLocation vertex, ResourceLocation geometry, ResourceLocation fragment)
     {
@@ -170,8 +170,8 @@ public class ClrwlPrograms
         return PIPELINE.program()
                 .link(vert).link(geom).link(frag)
                 .preLink(($, p) -> p.preLink())
-                .postLink(($, p) -> p.postLink(sources.irisPipeline(), directives))
-                .harness(pipeline.id(), sources, (k, h) ->
+                .postLink((k, p) -> p.postLink(sources.irisPipeline(), directives, pipeline.id(), k.oit()))
+                .harness(pipeline.id().getName(), sources, (k, h) ->
                 {
                     var instanceName = ResourceUtil.toDebugFileNameNoExtension(k.instanceType().vertexShader());
                     var materialName = ResourceUtil.toDebugFileNameNoExtension(k.material().vertexSource());
@@ -187,7 +187,7 @@ public class ClrwlPrograms
 
     private static void setDefines(ClrwlShaderKey k, ClrwlCompilation c, ClrwlShaderSources sources, Pipeline pipeline, ClrwlShaderType type)
     {
-        c.define("CLRWL_IS_" + pipeline.id().toUpperCase(Locale.ROOT));
+        c.define(pipeline.id().getDefine());
 
         defineClrwlPass(k.isShadow(), c);
         defineFmaFallback(c, pipeline.extensions());
